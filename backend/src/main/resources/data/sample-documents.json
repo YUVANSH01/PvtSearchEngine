@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "url": "https://docs.privasearch.dev/java/collections/hashmap",
+    "title": "Java HashMap Architecture and Internal Hashing Mechanism",
+    "description": "Comprehensive guide to Java HashMap internals, bucket arrays, hash collisions, treeification, and load factor tuning.",
+    "headings": "HashMap Overview; Buckets and Hash Code Calculation; Collision Resolution; Treeify Threshold and Red-Black Trees; Performance and Concurrency",
+    "content": "Java HashMap is a hash table based implementation of the Map interface. It provides amortized O(1) time complexity for basic operations like get and put. Internally, HashMap maintains an array of Node objects, where each Node contains the key, value, hash code, and a pointer to the next node in a linked list bucket. When two keys produce identical bucket indices due to hash collisions, HashMap chains them. Starting in Java 8, when a bucket exceeds the TREEIFY_THRESHOLD of 8 elements and the table capacity reaches 64, the linked list transforms into a balanced Red-Black Tree, improving worst-case search time from O(N) to O(log N). The default initial capacity is 16 with a load factor of 0.75, balancing time and space overhead. HashMap is not thread-safe; for concurrent environments, developers should use ConcurrentHashMap.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 2,
+    "url": "https://docs.privasearch.dev/java/concurrency/concurrenthashmap",
+    "title": "ConcurrentHashMap in Java: Lock Striping and CAS Operations",
+    "description": "Detailed explanation of ConcurrentHashMap, comparing Java 7 segment locking with Java 8 Compare-And-Swap (CAS) synchronized bucket design.",
+    "headings": "Concurrency Requirements; Evolution from Segments to Node Locks; CAS and Synchronized Blocks; Treeification in Concurrent Environments; Read and Write Scaling",
+    "content": "ConcurrentHashMap is designed for high-concurrency multi-threaded access without synchronizing the entire table. Unlike Hashtable or Collections.synchronizedMap, ConcurrentHashMap avoids coarse-grained locking. In Java 7, it utilized Segment lock striping with ReentrantLock. In Java 8, it was rewritten to eliminate Segments entirely in favor of fine-grained bucket-level synchronization using Compare-And-Swap (CAS) atomic operations and synchronized blocks on individual head nodes. Read operations are completely non-blocking using volatile reads, allowing high-throughput concurrent retrieval while write operations only lock the specific bucket being updated.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 3,
+    "url": "https://docs.privasearch.dev/ir/inverted-index-fundamentals",
+    "title": "Inverted Index Architecture and Vector Space Retrieval",
+    "description": "How modern search engines use inverted indices, posting lists, document frequencies, and term positional data for fast lookup.",
+    "headings": "What is an Inverted Index?; Vocabulary and Dictionary Lookup; Postings Lists and Document IDs; Positional Indices for Phrase Search; Compression and Storage",
+    "content": "An inverted index is the fundamental data structure used by search engines to achieve sub-second query retrieval across millions of documents. Rather than scanning every document sequentially (a forward scan of O(N * M)), an inverted index maps each unique token to a posting list containing document identifiers where the term occurs. Each posting records the document ID, term frequency, and term positions. By intersecting postings lists using two-pointer algorithms or skip lists, search engines can evaluate Boolean queries and phrase searches efficiently. Positional indices enable adjacent token verification to execute exact phrase queries like machine learning without scanning the raw document text.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 4,
+    "url": "https://docs.privasearch.dev/ir/ranking-algorithms-tfidf-bm25",
+    "title": "Information Retrieval Ranking: TF-IDF vs Okapi BM25",
+    "description": "Mathematical comparison of Term Frequency-Inverse Document Frequency and the modern Okapi BM25 probabilistic relevance framework.",
+    "headings": "The Need for Relevance Scoring; TF-IDF Formulation and Saturation Limits; Okapi BM25 Probabilistic Model; Parameters k1 and b; Field Weighting (BM25F)",
+    "content": "Relevance ranking determines the order in which candidate documents retrieved from an inverted index are presented to the user. Classical TF-IDF scores documents by multiplying term frequency with inverse document frequency. However, raw TF-IDF suffers from linear term frequency growth, where a document mentioning a term 50 times dominates one mentioning it 5 times. Okapi BM25 resolves this using non-linear asymptotic term frequency saturation controlled by parameter k1 (typically 1.2 to 2.0). BM25 also incorporates document length normalization controlled by parameter b (typically 0.75), penalizing overly verbose documents that contain terms merely due to length. Field weighting further boosts terms appearing in high-signal fields like title and headings.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 5,
+    "url": "https://docs.privasearch.dev/dsa/balanced-binary-search-trees",
+    "title": "Self-Balancing Binary Search Trees: AVL Trees vs Red-Black Trees",
+    "description": "Analysis of AVL trees and Red-Black trees, rotation mechanisms, balance factors, color invariants, and computational complexities.",
+    "headings": "Binary Search Tree Degeneration; AVL Tree Balance Factors; Tree Rotations (LL, RR, LR, RL); Red-Black Tree Coloring Rules; Practical Usage in Standard Libraries",
+    "content": "Standard Binary Search Trees (BST) provide O(log N) average time complexity but can degrade to O(N) linear linked lists when items are inserted in sorted order. Self-balancing trees restore O(log N) guarantees through tree rotations. AVL trees maintain strict balance where the height difference between left and right subtrees never exceeds one, offering faster lookups. Red-Black trees relax this condition using node colors (Red or Black) and invariant rules: the root is black, red nodes cannot have red children, and every path from root to leaf has equal black depth. Red-Black trees require fewer rotations during insertions and deletions, making them the preferred data structure for Java TreeMap and C++ std::map.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 6,
+    "url": "https://docs.privasearch.dev/databases/b-trees-and-indexing",
+    "title": "B-Trees and B+ Trees in Relational Database Indexing",
+    "description": "Why database storage engines like PostgreSQL and MySQL InnoDB use B+ trees for disk-based secondary and clustered indexes.",
+    "headings": "Disk I/O and Block Storage; B-Tree Structure and Node Fanout; B+ Tree Leaf Node Linked Lists; Range Scans and Point Lookups; Write Amplification and LSM-Trees",
+    "content": "Relational databases like PostgreSQL, Oracle, and MySQL store massive datasets on persistent disk drives where sequential I/O is orders of magnitude faster than random seeks. B-Trees and B+ Trees are self-balancing multi-way search trees optimized for block storage systems with high node fanout. In a B+ Tree, internal nodes only store navigation keys, while all actual data records or row pointers reside in leaf nodes. Crucially, leaf nodes are linked sequentially in a doubly-linked list, enabling efficient O(log N + K) range scans. This architecture minimizes disk page fetches compared to binary search trees.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 7,
+    "url": "https://docs.privasearch.dev/distributed/consensus-raft-paxos",
+    "title": "Distributed Consensus: Raft vs Paxos Protocols",
+    "description": "Understanding consensus algorithms in distributed systems, leader election, log replication, safety invariants, and fault tolerance.",
+    "headings": "The Distributed State Machine Problem; Multi-Paxos Complexity; Raft Understandability; Leader Election and Heartbeats; Log Replication and Commit Indices",
+    "content": "Distributed systems require consensus algorithms to ensure replicated state machines agree on an identical sequence of state transitions despite network partitions and node crashes. While Leslie Lamport's Paxos established theoretical foundations, its subtlety makes practical implementation notoriously difficult. Ongaro and Ousterhout developed Raft as an understandable equivalent. Raft decomposes consensus into three independent subproblems: Leader Election via randomized timers, Log Replication where the leader appends entries to follower logs, and Safety guarantees ensuring committed entries are never overwritten. Systems like etcd, Kubernetes, and Consul rely on Raft for distributed coordination.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 8,
+    "url": "https://docs.privasearch.dev/distributed/cap-theorem-and-pacelc",
+    "title": "CAP Theorem, Eventual Consistency, and PACELC in Distributed Data Stores",
+    "description": "Exploring Consistency, Availability, Partition Tolerance trade-offs in distributed databases like Cassandra, DynamoDB, and Spanner.",
+    "headings": "Eric Brewer's CAP Conjecture; Network Partitions are Inevitable; CP vs AP Systems; Daniel Abadi's PACELC Extension; Strong vs Eventual Consistency",
+    "content": "The CAP theorem asserts that a distributed data store can simultaneously guarantee at most two out of three properties: Consistency, Availability, and Partition Tolerance. Because physical network partitions and latency spikes are inevitable in real-world networks, distributed systems must choose between Consistency (CP, returning errors or waiting when nodes cannot synchronize) or Availability (AP, returning stale or conflicting data to keep servicing requests). Daniel Abadi extended this with PACELC: if there is a Partition (P), trade off Availability (A) and Consistency (C); Else (E), trade off Latency (L) and Consistency (C).",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 9,
+    "url": "https://docs.privasearch.dev/os/virtual-memory-paging",
+    "title": "Operating Systems: Virtual Memory, Paging, and Page Fault Handling",
+    "description": "How the OS kernel and Memory Management Unit (MMU) provide process isolation through page tables, TLB, and demand paging.",
+    "headings": "Virtual Address Spaces; Page Tables and Multi-Level Paging; Translation Lookaside Buffer (TLB); Page Fault Interrupt Lifecycle; Page Replacement Algorithms (LRU, Clock)",
+    "content": "Virtual memory decouples a process's logical address space from physical RAM, providing memory protection, process isolation, and the illusion of contiguous memory. The Memory Management Unit (MMU) translates virtual addresses to physical frame addresses using page tables. To accelerate translation, the CPU caches recent mappings in the Translation Lookaside Buffer (TLB). When a process accesses a page not resident in physical RAM, the MMU triggers a Page Fault interrupt. The operating system kernel locates the requested page on disk swap space, allocates an empty physical frame, loads the page, updates the page table, and resumes the faulting instruction.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 10,
+    "url": "https://docs.privasearch.dev/networking/tcp-vs-udp-transport-layer",
+    "title": "Transport Layer Protocols: TCP Reliability vs UDP Low Latency",
+    "description": "Comparison of Transmission Control Protocol and User Datagram Protocol, three-way handshakes, congestion control, and QUIC.",
+    "headings": "Transport Layer Responsibilities; TCP Three-Way Handshake and Teardown; Flow Control (Sliding Window) and Congestion Control (CUBIC); UDP Connectionless Datagrams; HTTP/3 and QUIC over UDP",
+    "content": "The Transport Layer of the OSI stack manages end-to-end communication between application processes. TCP provides connection-oriented, reliable, in-order byte stream delivery. It establishes sessions using a SYN, SYN-ACK, ACK three-way handshake, guarantees packet delivery via acknowledgments and retransmissions, and prevents network collapse using congestion control algorithms like Reno and CUBIC. Conversely, UDP is connectionless, lightweight, and unordered, transmitting datagrams with minimal header overhead and zero handshake latency. UDP powers real-time media streaming, DNS, gaming, and the modern HTTP/3 protocol via QUIC.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 11,
+    "url": "https://docs.privasearch.dev/jvm/garbage-collection-algorithms",
+    "title": "JVM Garbage Collection: G1GC, ZGC, and Generational Heap Management",
+    "description": "Deep dive into JVM garbage collection algorithms including generational hypothesis, mark-sweep-compact, G1GC region-based collection, and ultra-low-latency ZGC.",
+    "headings": "Memory Allocation and GC Roots; Generational Hypothesis; Minor GC vs Major GC; G1 Garbage Collector Regions; ZGC and Shenandoah Low-Pause Collectors; GC Tuning Parameters",
+    "content": "Java Virtual Machine garbage collection automatically reclaims heap memory occupied by unreachable objects, eliminating manual memory deallocation errors. The generational hypothesis observes that most objects die young, enabling separate Eden space, Survivor spaces, and Old Generation zones. Minor GC reclaims short-lived Eden objects with low pause times. Major or Full GC compacts the Old Generation but causes stop-the-world pauses. The G1 Garbage Collector divides the heap into equal-sized regions and incrementally collects high-garbage regions first, delivering more predictable pause times. ZGC and Shenandoah achieve sub-millisecond pauses by performing most work concurrently with application threads using colored pointers and load barriers for concurrent relocation.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 12,
+    "url": "https://docs.privasearch.dev/os/cpu-scheduling-algorithms",
+    "title": "CPU Scheduling Algorithms: Round-Robin, CFS, and Priority Queues",
+    "description": "Operating system CPU scheduling strategies including preemptive round-robin, multilevel feedback queues, and Linux Completely Fair Scheduler.",
+    "headings": "Process States and Context Switching; FCFS and Shortest Job First; Round-Robin Time Slices; Multilevel Feedback Queue; Linux CFS Virtual Runtime; Real-Time Scheduling",
+    "content": "CPU scheduling determines which process gets CPU time when multiple processes are ready to execute. First-Come-First-Served is simple but suffers convoy effects. Shortest Job First minimizes average waiting time but requires future burst time prediction. Round-Robin assigns equal time quantum to each process in circular order, providing fairness but causing context-switch overhead. Multilevel Feedback Queues adapt priority dynamically based on process behavior. Linux uses the Completely Fair Scheduler which tracks virtual runtime per process, always scheduling the process with the smallest accumulated vruntime using a red-black tree. Real-time scheduling (SCHED_FIFO, SCHED_RR) guarantees deterministic latency for time-critical tasks.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 13,
+    "url": "https://docs.privasearch.dev/security/cryptography-rsa-aes",
+    "title": "Cryptography Fundamentals: RSA Public Key Infrastructure and AES Symmetric Encryption",
+    "description": "Mathematical foundations of RSA asymmetric encryption, Diffie-Hellman key exchange, and AES-256 block cipher operation modes.",
+    "headings": "Symmetric vs Asymmetric Cryptography; RSA Key Generation and Modular Arithmetic; Diffie-Hellman Key Exchange; AES Block Cipher and Modes of Operation; TLS Handshake Protocol",
+    "content": "Cryptography provides confidentiality, integrity, and authentication in digital communications. RSA encryption relies on the computational intractability of factoring large semiprime numbers. Key generation selects two large primes p and q, computes modulus n=p*q, and chooses public exponent e and private exponent d such that e*d ≡ 1 (mod φ(n)). Encryption is M^e mod n; decryption is C^d mod n. Diffie-Hellman key exchange allows two parties to derive a shared secret over an insecure channel using discrete logarithm hardness. AES (Advanced Encryption Standard) is a symmetric block cipher operating on 128-bit blocks with 128/192/256-bit keys using substitution-permutation networks. TLS 1.3 combines RSA/ECDHE for key exchange with AES-GCM for authenticated symmetric encryption.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 14,
+    "url": "https://docs.privasearch.dev/databases/sql-query-optimization",
+    "title": "SQL Query Optimization: Query Planner, Join Algorithms, and Index Selection",
+    "description": "How relational database query planners parse SQL, enumerate execution plans, estimate cardinalities, and choose between nested-loop, hash, and merge joins.",
+    "headings": "SQL Parsing and Logical Plans; Physical Plan Enumeration; Cost-Based Optimizer; Nested Loop Join; Hash Join; Merge Join; Index Scan vs Sequential Scan; EXPLAIN ANALYZE",
+    "content": "Relational database management systems use query planners to transform SQL statements into efficient physical execution plans. The optimizer parses SQL into a logical plan, then enumerates alternative physical plans using dynamic programming or heuristics. Cost estimation uses table statistics including row counts, column cardinality, and histogram data. Nested Loop Join is optimal for small outer tables with indexed inner tables, achieving O(N * log M). Hash Join builds an in-memory hash table on the smaller relation and probes it with the outer relation, suitable for equi-joins with no useful ordering. Merge Join requires sorted inputs but achieves O(N + M) performance ideal for range predicates. The optimizer also selects between index scan for selective predicates and sequential scan for low-selectivity full table reads.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 15,
+    "url": "https://docs.privasearch.dev/concurrency/actor-model-akka",
+    "title": "Actor Model Concurrency: Message Passing, Mailboxes, and Fault Tolerance",
+    "description": "The actor model as implemented in Akka and Erlang: isolated state, asynchronous message passing, supervisor hierarchies, and the let-it-crash philosophy.",
+    "headings": "Shared-State Concurrency Problems; Actor Isolation Principle; Mailboxes and Message Dispatch; Supervision and Fault Tolerance; Akka Actor System; Erlang OTP GenServer",
+    "content": "Traditional shared-state concurrency using locks and semaphores is prone to deadlocks, race conditions, and priority inversion. The Actor Model, formalized by Carl Hewitt in 1973, treats actors as the fundamental unit of computation. Each actor maintains private, encapsulated mutable state inaccessible to other actors. Actors communicate exclusively through asynchronous message passing to mailbox queues, eliminating shared memory race conditions. Akka implements the actor model on the JVM with lightweight actors, location transparency for distributed actors, and supervision hierarchies where parent actors define restart strategies for failed children. Erlang OTP's GenServer pattern provides similar supervision trees with the let-it-crash philosophy: isolate failures and restart from a known clean state rather than trying to recover in-place.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 16,
+    "url": "https://docs.privasearch.dev/dsa/skip-lists-probabilistic-data-structures",
+    "title": "Skip Lists: Probabilistic Layered Linked Lists for O(log N) Search",
+    "description": "How skip lists achieve O(log N) average search, insert, and delete through probabilistic multilevel linked list pointers without tree rotations.",
+    "headings": "Limitations of Sorted Linked Lists; Skip List Levels and Tower Construction; Probabilistic Balance; Search Algorithm; Insertion and Deletion; Redis Sorted Sets Implementation",
+    "content": "A skip list is a probabilistic data structure providing O(log N) average time complexity for search, insertion, and deletion without requiring tree rotations or complex rebalancing. It extends a sorted linked list by maintaining multiple levels of forward pointers. Each element is promoted to higher levels with probability p=0.5, creating logarithmic expected tower heights. Search starts at the topmost level, advancing forward until the next element exceeds the target, then drops down a level and repeats. This achieves expected O(log N) comparisons similar to binary search in arrays. Redis uses skip lists internally to implement sorted sets (ZSET) because they provide efficient range queries and simple concurrent modification semantics compared to balanced BSTs.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 17,
+    "url": "https://docs.privasearch.dev/os/cache-coherence-mesi-protocol",
+    "title": "CPU Cache Coherence: MESI Protocol and Memory Consistency Models",
+    "description": "How multi-core processors maintain cache coherence across L1/L2/L3 caches using the MESI protocol, cache line invalidation, and memory fence instructions.",
+    "headings": "Cache Hierarchy and Cache Lines; The Cache Coherence Problem; MESI Protocol States; Bus Snooping vs Directory Protocol; False Sharing and Padding; Memory Ordering and Fence Instructions",
+    "content": "Modern multi-core processors maintain separate L1 and L2 caches per core, sharing L3. Cache coherence ensures all cores observe a consistent view of shared memory. The MESI protocol classifies cache line states as Modified (dirty, exclusive), Exclusive (clean, exclusive), Shared (clean, multiple readers), or Invalid. When a core modifies a shared cache line, it broadcasts an invalidation message via the interconnect, forcing other cores to reload from main memory or the modifying core's cache. Directory-based protocols scale better than bus snooping for many-core systems. False sharing occurs when two threads modify logically unrelated data sharing a cache line, causing unnecessary coherence traffic. Memory fence instructions (mfence, sfence, lfence on x86) enforce ordering constraints preventing the CPU and compiler from reordering memory accesses.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 18,
+    "url": "https://docs.privasearch.dev/networking/websockets-server-sent-events",
+    "title": "Real-Time Web: WebSockets vs Server-Sent Events vs Long Polling",
+    "description": "Comparison of bidirectional WebSocket persistent connections, SSE one-way push streams, and HTTP long-polling for real-time web applications.",
+    "headings": "HTTP Request-Response Limitations; Long Polling Overhead; WebSocket Upgrade Handshake; Full-Duplex Framing; Server-Sent Events and EventSource; Use Cases and Protocol Selection",
+    "content": "Traditional HTTP is stateless and request-response: the server cannot push data without a client request. Long polling simulates push by holding requests open until the server has data, but wastes connections and incurs per-request overhead. WebSockets establish a persistent full-duplex connection via HTTP Upgrade handshake (101 Switching Protocols), then exchange framed binary or text messages bidirectionally with minimal overhead. They are ideal for chat applications, live dashboards, collaborative editors, and multiplayer games. Server-Sent Events (SSE) use a persistent HTTP connection for one-way server-to-client text streams via the EventSource API, with automatic reconnection. SSE is simpler and works through HTTP/2 multiplexing, making it suitable for notification feeds, live scores, and log streaming where the client sends no stream data.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 19,
+    "url": "https://docs.privasearch.dev/systems/memory-allocators-jemalloc-tcmalloc",
+    "title": "Memory Allocators: jemalloc, TCMalloc, and Slab Allocation",
+    "description": "How user-space memory allocators optimize malloc/free performance using thread-local caches, size class bins, and slab allocation to reduce fragmentation and contention.",
+    "headings": "glibc ptmalloc Limitations; Thread-Local Caching; Size Class Bins; TCMalloc Architecture; jemalloc and Firefox; Slab Allocator in the Linux Kernel; Fragmentation and Memory Overhead",
+    "content": "The C standard library malloc uses glibc's ptmalloc which suffers from lock contention in multi-threaded applications and memory fragmentation. Modern allocators address this with thread-local storage caches. TCMalloc (Thread-Caching Malloc) by Google maintains per-thread caches of small objects indexed by size class, eliminating locks for common allocations. Large objects use a central heap with a page-level span allocator. jemalloc uses per-thread arenas and size-class runs, favoring predictable fragmentation behavior. Firefox and Meta's infrastructure rely on jemalloc for its low fragmentation profile. The Linux kernel slab allocator pre-allocates pools of frequently used fixed-size objects (inode, dentry, task_struct), amortizing allocation cost and improving cache locality.",
+    "domain": "docs.privasearch.dev"
+  },
+  {
+    "id": 20,
+    "url": "https://docs.privasearch.dev/distributed/consistent-hashing-dynamo",
+    "title": "Consistent Hashing: Virtual Nodes, Ring Topology, and Dynamo Architecture",
+    "description": "How consistent hashing minimizes key remapping during node additions and removals in distributed caches and databases like Cassandra and Amazon Dynamo.",
+    "headings": "Naive Modulo Hashing Problem; Hash Ring and Token Assignment; Virtual Nodes for Load Balance; Node Addition and Key Migration; Replication with Preference Lists; Amazon Dynamo and Apache Cassandra",
+    "content": "In a distributed cache or key-value store, naive modulo hashing (key % N) remaps nearly all keys when nodes are added or removed, causing thundering herd cache misses. Consistent hashing arranges both keys and nodes on a circular hash ring [0, 2^128). Each key is assigned to the first node clockwise from its hash position. When a node is added, only its adjacent segment of keys migrates. When removed, only its keys redistribute to the successor. Virtual nodes (vnodes) assign each physical server multiple positions on the ring, achieving better load balance and finer-grained failover. Amazon Dynamo uses consistent hashing with a preference list of N replicas per key, sloppy quorums, and vector clocks for conflict resolution. Apache Cassandra extends this with token ranges and tunable consistency levels.",
+    "domain": "docs.privasearch.dev"
+  }
+]

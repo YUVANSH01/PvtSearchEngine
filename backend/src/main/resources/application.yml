@@ -1,0 +1,13 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: privasearch-backend
+  main:
+    banner-mode: console
+
+logging:
+  level:
+    root: INFO
+    com.privasearch: DEBUG

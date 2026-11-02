@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+mark {
+  background-color: rgba(250, 204, 21, 0.35);
+  color: inherit;
+  font-weight: 600;
+  padding: 0.1em 0.25em;
+  border-radius: 0.25rem;
+}
+
+.dark mark {
+  background-color: rgba(234, 179, 8, 0.25);
+  color: #fef08a;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.5);
+  border-radius: 4px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(75, 85, 99, 0.5);
+}
