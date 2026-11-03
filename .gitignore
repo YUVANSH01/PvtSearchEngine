@@ -33,6 +33,8 @@ pnpm-debug.log*
 backend/.gradle/
 build/
 backend/build/
+bin/
+backend/bin/
 !gradle/wrapper/gradle-wrapper.jar
 !backend/gradle/wrapper/gradle-wrapper.jar
 
