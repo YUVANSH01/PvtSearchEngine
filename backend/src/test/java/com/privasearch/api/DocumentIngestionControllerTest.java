@@ -4,6 +4,8 @@ import com.privasearch.dto.SearchResponseDto;
 import com.privasearch.indexing.InvertedIndex;
 import com.privasearch.preprocessing.TextPipeline;
 import com.privasearch.search.SearchService;
+import com.privasearch.security.SafeWebCrawler;
+import com.privasearch.security.UrlSecurityValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -25,7 +27,8 @@ public class DocumentIngestionControllerTest {
         invertedIndex = new InvertedIndex();
         textPipeline = new TextPipeline();
         searchService = new SearchService(invertedIndex, textPipeline);
-        ingestionController = new DocumentIngestionController(invertedIndex, textPipeline, searchService);
+        SafeWebCrawler crawler = new SafeWebCrawler(new UrlSecurityValidator());
+        ingestionController = new DocumentIngestionController(invertedIndex, textPipeline, searchService, crawler);
     }
 
     @Test

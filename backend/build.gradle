@@ -7,6 +7,8 @@ plugins {
 group = 'com.privasearch'
 version = '1.0.0'
 
+layout.buildDirectory = file("${System.getProperty('java.io.tmpdir')}/pvtsearch-backend-build")
+
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
@@ -30,4 +32,8 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        showStandardStreams = true
+    }
 }

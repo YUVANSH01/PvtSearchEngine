@@ -22,50 +22,74 @@ public class InvertedIndex {
     private final Map<Long, IndexedDocument> documents = new ConcurrentHashMap<>();
     private final Map<Long, Integer> documentLengths = new ConcurrentHashMap<>();
     private final AtomicLong totalTokens = new AtomicLong(0);
+    private final Set<String> rawVocabulary = ConcurrentHashMap.newKeySet();
 
     /**
      * Indexes a document into the positional inverted index.
      * Extracts tokens from title, headings, description, and body fields,
      * maintaining field distinctions and token positions.
+     *
+     * If a document with the same ID already exists, its previous postings,
+     * length, and token counts are completely and atomically purged before
+     * indexing the updated version to avoid duplicate postings or corrupted TF.
      */
-    public void indexDocument(IndexedDocument doc, TextPipeline pipeline) {
+    public synchronized void indexDocument(IndexedDocument doc, TextPipeline pipeline) {
         if (doc == null) return;
         long docId = doc.getId();
 
-        // If replacing an existing document, subtract its old length
-        Integer oldLength = documentLengths.get(docId);
-        if (oldLength != null) {
-            totalTokens.addAndGet(-oldLength);
+        // 1. Re-indexing safety: completely remove old document postings if present
+        if (documents.containsKey(docId)) {
+            removeDocument(docId);
         }
 
         int docTokenCount = 0;
+        int currentPosOffset = 0;
+        final int FIELD_GAP = 100; // Inter-field gap to prevent cross-field false phrase matches
 
-        // 1. Index Title tokens
+        // 2. Index Title tokens
         List<Token> titleTokens = pipeline.process(doc.getTitle(), true, true);
         for (Token t : titleTokens) {
-            recordTermOccurrence(t.getTerm(), docId, t.getPosition(), FieldType.TITLE);
+            recordTermOccurrence(t.getTerm(), docId, currentPosOffset + t.getPosition(), FieldType.TITLE);
             docTokenCount++;
         }
+        currentPosOffset += titleTokens.size() + FIELD_GAP;
 
-        // 2. Index Headings tokens
+        // 3. Index Headings tokens
         List<Token> headingTokens = pipeline.process(doc.getHeadings(), true, true);
         for (Token t : headingTokens) {
-            recordTermOccurrence(t.getTerm(), docId, t.getPosition(), FieldType.HEADING);
+            recordTermOccurrence(t.getTerm(), docId, currentPosOffset + t.getPosition(), FieldType.HEADING);
             docTokenCount++;
         }
+        currentPosOffset += headingTokens.size() + FIELD_GAP;
 
-        // 3. Index Description tokens
+        // 4. Index Description tokens
         List<Token> descTokens = pipeline.process(doc.getDescription(), true, true);
         for (Token t : descTokens) {
-            recordTermOccurrence(t.getTerm(), docId, t.getPosition(), FieldType.DESCRIPTION);
+            recordTermOccurrence(t.getTerm(), docId, currentPosOffset + t.getPosition(), FieldType.DESCRIPTION);
+            docTokenCount++;
+        }
+        currentPosOffset += descTokens.size() + FIELD_GAP;
+
+        // 5. Index Body Content tokens
+        List<Token> bodyTokens = pipeline.process(doc.getContent(), true, true);
+        for (Token t : bodyTokens) {
+            recordTermOccurrence(t.getTerm(), docId, currentPosOffset + t.getPosition(), FieldType.BODY);
             docTokenCount++;
         }
 
-        // 4. Index Body Content tokens
-        List<Token> bodyTokens = pipeline.process(doc.getContent(), true, true);
-        for (Token t : bodyTokens) {
-            recordTermOccurrence(t.getTerm(), docId, t.getPosition(), FieldType.BODY);
-            docTokenCount++;
+        // 6. Track unstemmed vocabulary for high-quality, human-readable spelling suggestions
+        for (String fieldText : List.of(
+                Objects.toString(doc.getTitle(), ""),
+                Objects.toString(doc.getHeadings(), ""),
+                Objects.toString(doc.getDescription(), ""),
+                Objects.toString(doc.getContent(), ""))) {
+            if (!fieldText.isBlank()) {
+                for (Token raw : pipeline.process(fieldText, false, true)) {
+                    if (raw.getTerm().length() >= 3) {
+                        rawVocabulary.add(raw.getTerm().toLowerCase(Locale.ROOT));
+                    }
+                }
+            }
         }
 
         doc.setDocLength(docTokenCount);
@@ -134,6 +158,10 @@ public class InvertedIndex {
         return Collections.unmodifiableSet(index.keySet());
     }
 
+    public Set<String> getRawVocabulary() {
+        return Collections.unmodifiableSet(rawVocabulary);
+    }
+
     public IndexStats getStats() {
         return new IndexStats(
                 getTotalDocuments(),
@@ -144,10 +172,11 @@ public class InvertedIndex {
         );
     }
 
-    public void clear() {
+    public synchronized void clear() {
         index.clear();
         documents.clear();
         documentLengths.clear();
+        rawVocabulary.clear();
         totalTokens.set(0);
     }
 
@@ -159,7 +188,7 @@ public class InvertedIndex {
      * @param docId the ID of the document to remove
      * @return true if the document existed and was removed, false if not found
      */
-    public boolean removeDocument(long docId) {
+    public synchronized boolean removeDocument(long docId) {
         IndexedDocument doc = documents.remove(docId);
         if (doc == null) {
             return false;
@@ -178,5 +207,58 @@ public class InvertedIndex {
 
         logger.info("Removed document #{}: '{}'", docId, doc.getTitle());
         return true;
+    }
+
+    /**
+     * Evaluates exact consecutive phrase occurrences for a document using positional indexes.
+     *
+     * @param docId       the document identifier to evaluate
+     * @param phraseTerms the list of processed (normalized/stemmed) phrase terms in strict sequence
+     * @return count of exact phrase matches in the document
+     */
+    public int countPhraseOccurrences(long docId, List<String> phraseTerms) {
+        if (phraseTerms == null || phraseTerms.isEmpty()) return 0;
+        if (phraseTerms.size() == 1) {
+            PostingList pl = getPostings(phraseTerms.get(0));
+            if (pl == null) return 0;
+            Posting p = pl.getPosting(docId);
+            return p != null ? p.getTermFrequency() : 0;
+        }
+
+        List<Posting> termPostings = new ArrayList<>(phraseTerms.size());
+        for (String term : phraseTerms) {
+            PostingList pl = getPostings(term);
+            if (pl == null) return 0;
+            Posting p = pl.getPosting(docId);
+            if (p == null) return 0;
+            termPostings.add(p);
+        }
+
+        List<Integer> firstPositions = termPostings.get(0).getPositions();
+        if (firstPositions.isEmpty()) return 0;
+
+        int matches = 0;
+        for (int pos : firstPositions) {
+            boolean validPhrase = true;
+            for (int i = 1; i < phraseTerms.size(); i++) {
+                int expectedPos = pos + i;
+                List<Integer> nextPositions = termPostings.get(i).getPositions();
+                if (Collections.binarySearch(nextPositions, expectedPos) < 0) {
+                    validPhrase = false;
+                    break;
+                }
+            }
+            if (validPhrase) {
+                matches++;
+            }
+        }
+        return matches;
+    }
+
+    /**
+     * Convenience method returning whether a document contains the exact phrase.
+     */
+    public boolean containsPhrase(long docId, List<String> phraseTerms) {
+        return countPhraseOccurrences(docId, phraseTerms) > 0;
     }
 }

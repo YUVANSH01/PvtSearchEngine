@@ -97,40 +97,66 @@ public class SnippetGenerator {
     }
 
     private String highlightTerms(String text, Set<String> queryTerms) {
-        if (queryTerms.isEmpty()) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        if (queryTerms == null || queryTerms.isEmpty()) {
             return escapeHtml(text);
         }
 
         // Build regex pattern matching any query term (case-insensitive, whole word where possible)
         StringBuilder patternBuilder = new StringBuilder();
         for (String term : queryTerms) {
+            if (term == null || term.isBlank()) continue;
             if (patternBuilder.length() > 0) {
                 patternBuilder.append("|");
             }
-            patternBuilder.append("\\b").append(Pattern.quote(term)).append("\\b");
+            patternBuilder.append("\\b").append(Pattern.quote(term.trim())).append("\\b");
+        }
+
+        if (patternBuilder.length() == 0) {
+            return escapeHtml(text);
         }
 
         Pattern pattern = Pattern.compile(patternBuilder.toString(), Pattern.CASE_INSENSITIVE);
         Matcher matcher = pattern.matcher(text);
 
         StringBuilder result = new StringBuilder();
+        int lastEnd = 0;
         while (matcher.find()) {
-            matcher.appendReplacement(result, "<mark>" + Matcher.quoteReplacement(matcher.group()) + "</mark>");
+            // Strictly HTML-escape preceding unhighlighted text to prevent XSS
+            result.append(escapeHtml(text.substring(lastEnd, matcher.start())));
+            // Strictly HTML-escape matched term inside safe <mark> tags
+            result.append("<mark>")
+                  .append(escapeHtml(matcher.group()))
+                  .append("</mark>");
+            lastEnd = matcher.end();
         }
-        matcher.appendTail(result);
+        // HTML-escape trailing text
+        result.append(escapeHtml(text.substring(lastEnd)));
 
         return result.toString();
     }
 
     private String truncate(String text, int maxLength) {
+        if (text == null) return "";
         if (text.length() <= maxLength) {
-            return text;
+            return escapeHtml(text);
         }
         int lastSpace = text.lastIndexOf(' ', maxLength);
-        return (lastSpace > 0 ? text.substring(0, lastSpace) : text.substring(0, maxLength)) + " ...";
+        String cut = (lastSpace > 0 ? text.substring(0, lastSpace) : text.substring(0, maxLength)) + " ...";
+        return escapeHtml(cut);
     }
 
-    private String escapeHtml(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    /**
+     * Sanitizes raw text into safe HTML entities to prevent Cross-Site Scripting (XSS).
+     */
+    public String escapeHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#39;");
     }
 }

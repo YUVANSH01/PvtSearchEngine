@@ -62,10 +62,16 @@ public class SearchService {
 
     /**
      * Refreshes the spell checker vocabulary from the current index.
+     * Prefers unstemmed vocabulary if available for human-readable suggestions.
      * Call after bulk indexing or document ingestion.
      */
     public void refreshSpellChecker() {
-        spellChecker.initialize(invertedIndex.getVocabulary());
+        Set<String> rawVocab = invertedIndex.getRawVocabulary();
+        if (rawVocab != null && !rawVocab.isEmpty()) {
+            spellChecker.initialize(rawVocab);
+        } else {
+            spellChecker.initialize(invertedIndex.getVocabulary());
+        }
     }
 
     /**
@@ -117,6 +123,23 @@ public class SearchService {
         // 3. Process query terms through normalization, stop-word removal, and stemming
         List<String> queryTerms = textPipeline.processToTerms(sanitizedQuery);
 
+        // Parse exact phrases enclosed in double quotes (e.g. "binary search")
+        List<List<String>> exactPhrases = new ArrayList<>();
+        java.util.regex.Pattern quotePattern = java.util.regex.Pattern.compile("\"([^\"]+)\"");
+        java.util.regex.Matcher quoteMatcher = quotePattern.matcher(sanitizedQuery);
+        boolean isExclusivePhraseQuery = false;
+        while (quoteMatcher.find()) {
+            String phraseContent = quoteMatcher.group(1).trim();
+            List<String> pTerms = textPipeline.processToTerms(phraseContent);
+            if (pTerms.size() >= 2) {
+                exactPhrases.add(pTerms);
+            }
+        }
+        if (!exactPhrases.isEmpty()) {
+            String unquoted = sanitizedQuery.replaceAll("\"[^\"]*\"", " ").trim();
+            isExclusivePhraseQuery = textPipeline.processToTerms(unquoted).isEmpty();
+        }
+
         // Case D: Query had tokens, but every token was a stop-word (e.g., "the", "in and of", "to be or not to be")
         if (queryTerms.isEmpty()) {
             return emptyResponse(rawQuery, sanitizedQuery, searchMode, safePage, safeSize, startTime,
@@ -137,6 +160,29 @@ public class SearchService {
         // 5. Score candidates with ranking strategy (TF-IDF or BM25)
         int fetchLimit = Math.max(100, safePage * safeSize);
         List<ScoredDocument> scoredDocs = ranker.rank(queryTerms, invertedIndex, fieldWeights, fetchLimit);
+
+        // 5b. Exact phrase matching & proximity boosting using positional postings
+        if (!exactPhrases.isEmpty() && !scoredDocs.isEmpty()) {
+            List<ScoredDocument> phraseBoostedDocs = new ArrayList<>();
+            for (ScoredDocument sd : scoredDocs) {
+                int totalPhraseMatches = 0;
+                for (List<String> phrase : exactPhrases) {
+                    totalPhraseMatches += invertedIndex.countPhraseOccurrences(sd.getDocId(), phrase);
+                }
+
+                if (totalPhraseMatches > 0) {
+                    Map<String, Double> termBreakdown = new HashMap<>(sd.getTermScores());
+                    double phraseBonus = totalPhraseMatches * 5.0;
+                    termBreakdown.put("phrase_match_boost", phraseBonus);
+                    phraseBoostedDocs.add(new ScoredDocument(sd.getDocId(), sd.getScore() + phraseBonus, termBreakdown));
+                } else if (!isExclusivePhraseQuery) {
+                    // Non-exclusive query: keep document with base rank score
+                    phraseBoostedDocs.add(sd);
+                }
+            }
+            phraseBoostedDocs.sort(Comparator.naturalOrder());
+            scoredDocs = phraseBoostedDocs;
+        }
 
         // 6. Fuzzy Search Fallback:
         // When exact match yields zero or very few results (<= 1) and any query term is unknown,
@@ -242,8 +288,10 @@ public class SearchService {
                 executionTimeMs
         );
 
-        logger.info("Search query='{}' (raw='{}') mode={} terms={} fuzzy={} candidates={} results={} time={}ms didYouMean={}",
-                sanitizedQuery, rawQuery, searchMode, effectiveTerms, appliedFuzzyFallback, candidateDocIds.size(), totalResults, executionTimeMs, didYouMean);
+        logger.debug("Search query='{}' mode={} terms={} fuzzy={} candidates={} results={} time={}ms didYouMean={}",
+                sanitizedQuery, searchMode, effectiveTerms, appliedFuzzyFallback, candidateDocIds.size(), totalResults, executionTimeMs, didYouMean);
+        logger.info("Search executed: mode={} candidates={} results={} time={}ms",
+                searchMode, candidateDocIds.size(), totalResults, executionTimeMs);
 
         return new SearchResponseDto(
                 sanitizedQuery,

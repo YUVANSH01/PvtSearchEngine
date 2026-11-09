@@ -4,7 +4,7 @@ import com.privasearch.indexing.InvertedIndex;
 import com.privasearch.model.IndexedDocument;
 import com.privasearch.preprocessing.TextPipeline;
 import com.privasearch.search.SearchService;
-import org.jsoup.Jsoup;
+import com.privasearch.security.SafeWebCrawler;
 import org.jsoup.nodes.Document;
 import org.jsoup.select.Elements;
 import org.slf4j.Logger;
@@ -14,8 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.net.MalformedURLException;
-import java.net.URL;
+import java.net.URI;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
@@ -24,14 +23,13 @@ import java.util.stream.Collectors;
  * REST API for ingesting new documents into the inverted index at runtime.
  * Supports two modes:
  *   POST /api/ingest/text — user-provided structured content (title, URL, description, content)
- *   POST /api/ingest/url  — crawl a web URL using Jsoup and auto-extract content
+ *   POST /api/ingest/url  — crawl a web URL using hardened crawler with SSRF protection
  */
 @RestController
 @RequestMapping("/api/ingest")
 public class DocumentIngestionController {
 
     private static final Logger logger = LoggerFactory.getLogger(DocumentIngestionController.class);
-    private static final int MAX_CRAWL_TIMEOUT_MS = 8000;
     public static final int MAX_CONTENT_CHARS = 100_000; // Max allowed content length (100k chars)
     public static final int MAX_TITLE_CHARS = 300;
     public static final int MAX_URL_CHARS = 2048;
@@ -42,12 +40,14 @@ public class DocumentIngestionController {
     private final InvertedIndex invertedIndex;
     private final TextPipeline textPipeline;
     private final SearchService searchService;
+    private final SafeWebCrawler safeWebCrawler;
 
     public DocumentIngestionController(InvertedIndex invertedIndex, TextPipeline textPipeline,
-                                       SearchService searchService) {
+                                       SearchService searchService, SafeWebCrawler safeWebCrawler) {
         this.invertedIndex = invertedIndex;
         this.textPipeline = textPipeline;
         this.searchService = searchService;
+        this.safeWebCrawler = safeWebCrawler;
     }
 
     /**
@@ -188,11 +188,7 @@ public class DocumentIngestionController {
         }
 
         try {
-            Document jsoupDoc = Jsoup.connect(url)
-                    .userAgent("PrivaSearch/2.0 (educational crawler; +https://privasearch.dev)")
-                    .timeout(MAX_CRAWL_TIMEOUT_MS)
-                    .maxBodySize(1024 * 512) // 512 KB network buffer
-                    .get();
+            Document jsoupDoc = safeWebCrawler.crawl(url);
 
             String title = jsoupDoc.title().trim();
             if (title.isEmpty()) title = "Untitled Page";
@@ -262,6 +258,12 @@ public class DocumentIngestionController {
                     "stats", invertedIndex.getStats()
             ));
 
+        } catch (SecurityException e) {
+            logger.warn("Security policy blocked crawl for URL '{}': {}", url, e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                    "status", 400,
+                    "error", "Security restriction: " + e.getMessage()
+            ));
         } catch (IOException e) {
             logger.warn("Failed to crawl URL '{}': {}", url, e.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
@@ -279,8 +281,8 @@ public class DocumentIngestionController {
 
     private String extractDomain(String url) {
         try {
-            return new URL(url).getHost();
-        } catch (MalformedURLException e) {
+            return URI.create(url).getHost();
+        } catch (Exception e) {
             return "unknown";
         }
     }
